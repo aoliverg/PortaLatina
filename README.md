@@ -1,4 +1,4 @@
-# Diccionari Llatí (`diccionariLlati`)
+# Porta Latina
 
 Aplicació d'escriptori multilingüe (`Català`, `Español`, `English`, `Français`, `Latina`) desenvolupada en **Python** i **PyQt6** per a l'estudi filològic, morfològic i sintàctic del llatí clàssic, arcaic i medieval, amb integració opcional de processament del llenguatge natural (**LatinCy / spaCy**) i intel·ligència artificial generativa en local o remot (**Ollama**).
 
