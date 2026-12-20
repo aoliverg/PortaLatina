@@ -1,6 +1,26 @@
 # extensions_portalatina.py
 # -*- coding: utf-8 -*-
 import os
+import sys
+
+def _obtenir_ruta_db(nom_fitxer: str = "diccionari.db") -> str:
+    """Resol la ruta de diccionari.db compatible amb Python i PyInstaller."""
+    ruta_cwd = os.path.abspath(nom_fitxer)
+    if os.path.exists(ruta_cwd):
+        return ruta_cwd
+    if getattr(sys, "frozen", False):
+        dir_base = os.path.dirname(os.path.abspath(sys.executable))
+        ruta_base = os.path.join(dir_base, nom_fitxer)
+        if os.path.exists(ruta_base):
+            return ruta_base
+        if hasattr(sys, "_MEIPASS"):
+            ruta_rec = os.path.join(sys._MEIPASS, nom_fitxer)
+            if os.path.exists(ruta_rec):
+                return ruta_rec
+        return ruta_base
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), nom_fitxer)
+
+DB_FILE = _obtenir_ruta_db("diccionari.db")
 import re
 import sqlite3
 import unicodedata
@@ -76,75 +96,132 @@ def assegurar_index_invers(conn: sqlite3.Connection):
     conn.commit()
 
 
-def cercar_lemes_per_traduccio(terme: str, lang_codi: str, limit: int = 12) -> list[str]:
-    """
-    Cerca paraules en català ('ca'), castellà ('es') o anglès ('en')
-    i retorna els lemes llatins més rellevants i freqüents.
-    """
-    db_file = _ruta_bd("diccionari.db")
-    if not os.path.exists(db_file):
+import re
+
+import re
+import sqlite3
+from collections import defaultdict
+import unicodedata
+
+def normalitzar_text(text: str) -> str:
+    """Elimina macrons, accents i breus; converteix v->u, j->i i passa a minúscules."""
+    if not isinstance(text, str):
+        return ""
+    nfkd = unicodedata.normalize("NFKD", text.strip())
+    net = "".join(c for c in nfkd if not unicodedata.combining(c))
+    return (
+        net.lower()
+        .replace("v", "u")
+        .replace("j", "i")
+        .replace("˘", "")
+        .replace("̯", "")
+        .replace("*", "")
+        .strip()
+    )
+
+
+import re
+import sqlite3
+from collections import defaultdict
+
+def cercar_lemes_per_traduccio(text_cercat: str, lang: str, limit: int = 12) -> list[str]:
+    """Cerca inversa estricta NOMÉS als diccionaris fiables (Kaikki i Collatinus)."""
+    q = normalitzar_text(text_cercat)
+    if not q:
         return []
 
-    terme_norm = norm_glossa(terme)
-    if not terme_norm:
-        return []
+    patro_paraula = re.compile(rf"\b{re.escape(q)}\b")
 
-    conn = sqlite3.connect(db_file)
-    assegurar_index_invers(conn)
+    conn = sqlite3.connect(DB_FILE)
     cur = conn.cursor()
 
-    cur.execute("""
-        SELECT DISTINCT clau_clean, glossa_clean
-        FROM glosses_inverses
-        WHERE lang = ? AND glossa_clean LIKE ?
-        LIMIT 400;
-    """, (lang_codi, f"%{terme_norm}%"))
-    candidats = cur.fetchall()
+    # Filtre estricte: NOMÉS Kaikki i Collatinus (ignora Whitaker, py-words, etc.)
+    cur.execute(
+        "SELECT clau_clean, glossa, font FROM glosses WHERE lang = ? AND font IN ('Kaikki', 'Collatinus');",
+        (lang,)
+    )
+    candidats = defaultdict(int)
 
-    cur.execute("PRAGMA table_info(formes);")
-    te_freq = "freq" in {r[1] for r in cur.fetchall()}
+    for lema_raw, glossa_raw, font in cur.fetchall():
+        lema_clean = normalitzar_text(re.sub(r"\d+$", "", lema_raw))
+        if not lema_clean:
+            continue
 
-    patro_paraula = re.compile(rf"(?:^|[\s,;:.()\[\]'\-/]){re.escape(terme_norm)}(?:$|[\s,;:.()\[\]'\-/])")
-    scores = {}
+        glossa_norm = normalitzar_text(glossa_raw)
+        if q not in glossa_norm:
+            continue
+        if not patro_paraula.search(glossa_norm):
+            continue
 
-    for clau_clean, glossa_clean in candidats:
-        if glossa_clean == terme_norm:
-            punts = 10000
-        elif patro_paraula.search(glossa_clean):
-            punts = 5000
-            if glossa_clean.startswith(terme_norm):
-                punts += 2000
+        parts = [p.strip() for p in re.split(r"[;,·/()]", glossa_norm) if p.strip()]
+
+        if glossa_norm == q:
+            puntuacio = 10000          # Coincidència exacta de tota la glossa
+        elif parts and parts[0] == q:
+            puntuacio = 7000           # Primer equivalent directe
+        elif q in parts:
+            puntuacio = 5000           # Equivalent directe secundari
         else:
-            punts = 500
+            # Si no és una coincidència directa d'accepció, la descartem per evitar soroll
+            continue
 
-        if punts > scores.get(clau_clean, -1):
-            scores[clau_clean] = punts
+        if puntuacio > candidats[lema_clean]:
+            candidats[lema_clean] = puntuacio
 
-    resultats_ordenats = []
-    for clau_clean, punts_sem in scores.items():
-        if te_freq:
-            cur.execute("SELECT lema, MAX(freq) FROM formes WHERE forma_clean = ? LIMIT 1;", (clau_clean,))
+    if not candidats:
+        conn.close()
+        return []
+
+    # Recuperem el 'lema' real amb màcrons/v de la taula 'formes'
+    placeholders = ",".join("?" for _ in candidats)
+    cur.execute(
+        f"SELECT lema, forma_clean, tag, MAX(freq) FROM formes WHERE forma_clean IN ({placeholders}) GROUP BY lema, forma_clean;",
+        list(candidats.keys())
+    )
+    mapa_lema_real = {}
+    freqs = defaultdict(int)
+    millor_prioritat_lema = defaultdict(lambda: -1)
+
+    for lema_real, f_clean, tag_f, f_val in cur.fetchall():
+        lema_real_clean = normalitzar_text(lema_real)
+        f_val_num = f_val or 0
+
+        es_lema_exacte = 1 if lema_real_clean == f_clean else 0
+        es_no_ptcp = 0 if ("PTCP" in (tag_f or "") or "V.PTCP" in (tag_f or "")) else 1
+        prioritat = (es_lema_exacte * 10) + (es_no_ptcp * 5)
+
+        if (
+            f_clean not in mapa_lema_real
+            or prioritat > millor_prioritat_lema[f_clean]
+            or (prioritat == millor_prioritat_lema[f_clean] and f_val_num > freqs[f_clean])
+        ):
+            mapa_lema_real[f_clean] = lema_real
+            millor_prioritat_lema[f_clean] = prioritat
+
+        if f_val_num > freqs[f_clean]:
+            freqs[f_clean] = f_val_num
+
+    # Ordenem només els que tenen lema real a 'formes' (o si no, el net)
+    for lema_clean in list(candidats.keys()):
+        if lema_clean in mapa_lema_real:
+            candidats[lema_clean] += min(499, freqs.get(lema_clean, 0) // 10)
         else:
-            cur.execute("SELECT lema, 0 FROM formes WHERE forma_clean = ? LIMIT 1;", (clau_clean,))
-        row_f = cur.fetchone()
-        if row_f and row_f[0]:
-            lema_disp = row_f[0]
-            freq_val = row_f[1] or 0
-        else:
-            cur.execute("SELECT lema_clean FROM diccionari_ls WHERE lema_clean = ? LIMIT 1;", (clau_clean,))
-            if not cur.fetchone():
-                continue
-            lema_disp = clau_clean
-            freq_val = 0
+            del candidats[lema_clean]
 
-        puntuacio_total = punts_sem + min(freq_val, 4000)
-        resultats_ordenats.append((puntuacio_total, lema_disp))
+    top_clean = [
+        lema_c for lema_c, _ in sorted(candidats.items(), key=lambda x: -x[1])[:limit]
+    ]
+    resultats = []
+    vistos = set()
+    for lc in top_clean:
+        l_final = mapa_lema_real[lc]
+        if l_final not in vistos:
+            vistos.add(l_final)
+            resultats.append(l_final)
 
     conn.close()
-    resultats_ordenats.sort(key=lambda x: (-x[0], norm_cerca(x[1])))
-    return [lema for _, lema in resultats_ordenats[:limit]]
-
-
+    return resultats
+    
 def _trobar_layout_widget(layout_arrel, widget_objectiu):
     """Cerca recursivament el sub-layout exacte que conté widget_objectiu."""
     if layout_arrel is None:

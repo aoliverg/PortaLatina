@@ -135,6 +135,42 @@ def carregar_config_yaml() -> dict:
     except Exception:
         return {}
 
+def desar_idioma_config_yaml(codi_lang: str):
+    """Actualitza 'interficie.idioma' a config.yaml preservant els comentaris existents."""
+    try:
+        if os.path.exists(CONFIG_FILE):
+            with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+                contingut = f.read()
+
+            # Cas 1: Ja existeix el bloc 'interficie:' amb la clau 'idioma:'
+            nou_contingut, n = re.subn(
+                r'(?m)^(\s*idioma\s*:\s*)(["\']?[a-z]{2}["\']?)',
+                rf'\g<1>"{codi_lang}"',
+                contingut,
+                count=1
+            )
+            if n == 0:
+                # Cas 2: Existeix 'interficie:' però sense 'idioma:'
+                nou_contingut, n2 = re.subn(
+                    r'(?m)^(interficie\s*:\s*\n)',
+                    rf'\g<1>  idioma: "{codi_lang}"\n',
+                    contingut,
+                    count=1
+                )
+                if n2 == 0:
+                    # Cas 3: No existeix la secció 'interficie:', l'afegim a dalt de tot
+                    nou_contingut = (
+                        f'interficie:\n'
+                        f'  idioma: "{codi_lang}"  # ca, es, en, fr, la\n\n'
+                        + contingut
+                    )
+        else:
+            nou_contingut = f'interficie:\n  idioma: "{codi_lang}"\n'
+
+        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
+            f.write(nou_contingut)
+    except Exception:
+        pass
 
 def normalitzar_text(text: str) -> str:
     """Elimina macrons, breus, converteix v->u, j->i i passa a minúscules."""
@@ -1436,7 +1472,12 @@ class DiccionariLatinApp(QWidget):
 
         self.botons_export_plain = []
         self.botons_export_latex = []
-
+        
+        cfg_inicial = carregar_config_yaml()
+        codi_inicial = cfg_inicial.get("interficie", {}).get("idioma", "ca")
+        if codi_inicial in {c for c, _ in GestorIdiomes.IDIOMES_SUPORTATS}:
+            I18N.set_idioma(codi_inicial)
+            
         self.init_ui()
         self.retradueix_interficie()
         self.iniciar_carrega()
@@ -1523,9 +1564,15 @@ class DiccionariLatinApp(QWidget):
         self.combo_llengua.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         self.combo_llengua.setMinimumWidth(100)
         self.combo_llengua.setStyleSheet("padding: 4px 8px; font-size: 12.5px; font-weight: 600;")
+        
         for codi, nom in GestorIdiomes.IDIOMES_SUPORTATS:
             self.combo_llengua.addItem(nom, codi)
+        idx_defecte = self.combo_llengua.findData(I18N.idioma)
+        if idx_defecte >= 0:
+            self.combo_llengua.setCurrentIndex(idx_defecte)
         self.combo_llengua.currentIndexChanged.connect(self.canviar_llengua_ui)
+        
+        
 
         layout_cerca.addWidget(self.label_paraula)
         layout_cerca.addWidget(self.input_cerca, stretch=1)
@@ -1685,6 +1732,7 @@ class DiccionariLatinApp(QWidget):
         codi = self.combo_llengua.itemData(index)
         if codi:
             I18N.set_idioma(codi)
+            desar_idioma_config_yaml(codi)
             self.retradueix_interficie()
 
     def retradueix_interficie(self):
