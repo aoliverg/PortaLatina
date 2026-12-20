@@ -1,177 +1,163 @@
-# Porta Latina
+# Porta Latīna
 
-Aplicació d'escriptori multilingüe (`Català`, `Español`, `English`, `Français`, `Latina`) desenvolupada en **Python** i **PyQt6** per a l'estudi filològic, morfològic i sintàctic del llatí clàssic, arcaic i medieval, amb integració opcional de processament del llenguatge natural (**LatinCy / spaCy**) i intel·ligència artificial generativa en local o remot (**Ollama**).
+[Català](#català) | [English](#english) | [Español](#español) | [Français](#français) | [Latina](#latina)
 
-## Índex
+---
 
-1. [Funcionalitats principals](#1-funcionalitats-principals)
-2. [Fonts lèxiques, formaris i models de dades](#2-fonts-lèxiques-formaris-i-models-de-dades)
-3. [Instal·lació mitjançant executables (Releases)](#3-installació-mitjançant-executables-releases)
-4. [Instal·lació i execució des del codi font](#4-installació-i-execució-des-del-codi-font)
-5. [Com instal·lar i configurar Ollama (Opcional)](#5-com-installar-i-configurar-ollama-opcional)
-6. [Guia de models d'IA per mides i maquinari](#6-guia-de-models-dia-per-mides-i-maquinari)
-7. [Configuració avançada (`config.yaml`)](#7-configuració-avançada-configyaml)
-8. [Estructura del projecte i generació de la base de dades](#8-estructura-del-projecte-i-generació-de-la-base-de-dades)
+## Català
 
-## 1. Funcionalitats principals
+**Porta Latīna** és una aplicació d'escriptori lliure (GNU-GPL v.3) i multilingüe (`ca`, `es`, `en`, `fr`, `la`) desenvolupada en **Python** i **PyQt6** per a l'estudi filològic, morfològic i sintàctic del llatí.
 
-* **Informació Morfològica (Pestanya 1):** Identificació instantània de lemes a partir de qualsevol forma flexionada, reconeixement automàtic de grafia ramista o clàssica (`u`/`v`, `i`/`j`), enunciats canònics, declinacions, conjugacions, règim preposicional, significat en anglès i traducció automàtica de glosses amb memòria cau persistent a SQLite.
-* **Mode filològic / avançat:** Cerca de variants arcaiques, epigràfiques, vulgars i medievals, així com famílies lèxiques i mots derivats.
-* **Flexió Canònica (Pestanya 2):** Generació dinàmica de paradigmes complets de declinació (substantius, adjectius de 1, 2 i 3 terminacions, pronoms i numerals) i conjugació verbal completa (formes personals, infinitius, participis, supí i gerundi, incloent-hi el verb irregular *sum*).
-* **Diccionari *Lewis & Short* (Pestanya 3):** Consulta íntegra dels articles lèxics i cites textuals d'autors clàssics en local.
-* **Anàlisi d'Oracions amb LatinCy (Pestanya 4):** Etiquetatge morfosintàctic complet (*Universal Dependencies*: lema, categoria gramatical UPOS, trets morfològics, funció sintàctica i dependències) amb enllaços interactius per inspeccionar cada mot al diccionari. Si no es té instal·lat `spacy`, realitza una anàlisi de correspondències sobre la base de dades local.
-* **Traducció i Comentari amb Ollama (Pestanya 5):** Traducció al català (o a la llengua configurada) i anàlisi gramatical assistida per LLM en local o servidor remot, amb opció d'injectar l'anàlisi prèvia de LatinCy al *prompt* i un botó per inspeccionar la instrucció exacta enviada al model.
-* **Exportació immediata:** Botons per copiar els resultats de qualsevol pestanya en **Text pla** o en codi **LaTeX** llest per a documents acadèmics.
-* **Interfície multilingüe:** Canvi d'idioma en temps real des de la barra superior (`Català`, `Español`, `English`, `Français`, `Latina`) mitjançant el fitxer `i18n.properties`.
+### Funcionalitats principals (6 pestanyes)
+1. **Informació Morfològica:** Cerca directa en llatí (amb grafia `u`/`v` i `i`/`j` indistinta) o **cerca inversa** des del català, castellà i anglès. Mostra enunciats canònics amb màcrons, categoria, declinació/conjugació, segmentació morfèmica, glosses multilingües i un *Mode filològic / avançat* per a variants arcaiques, medievals, famílies lèxiques i sinònims (Popma).
+2. **Flexió Canònica:** Taules completes de declinació (substantius, adjectius, pronoms, numerals) i conjugació verbal (formes personals i nominals, incloent-hi *sum*).
+3. **Lewis & Short (Diccionari):** Accés en local als articles complets de *Lewis & Short* (1879), *Lewis Elementary* (1890) i *Blatt* medieval (1997).
+4. **Exemples d'ús:** Cerca ràpida (FTS5) sobre `corpus.db` amb passatges reals de la literatura clàssica (i traducció anglesa alineada quan hi és disponible), permetent cercar per *tot el paradigma* o per *forma exacta*.
+5. **Anàlisi d'Oracions (LatinCy):** Anàlisi morfosintàctica automàtica amb **spaCy / LatinCy** (lema clicable, UPOS, morfologia i dependències sintàctiques).
+6. **Traducció (Ollama):** Traducció i comentari gramatical opcional mitjançant models LLM locals o remots (**Ollama**), amb *prompt* configurable a `config.yaml` i opció d'injectar l'anàlisi prèvia de LatinCy.
 
-## 2. Fonts lèxiques, formaris i models de dades
+Totes les pestanyes inclouen navegació hipertextual (doble clic sobre qualsevol mot) i exportació a **Text pla** o **LaTeX**.
 
-L'aplicació combina diversos recursos acadèmics oberts de filologia clàssica i processament del llenguatge natural (PLN), emmagatzemats a la base de dades local `diccionari.db` i als models neuronals:
+### Instal·lació ràpida
+* **Executables (Releases):** Descarrega el paquet per a **Windows**, **macOS** o **Linux** des de [Releases](https://github.com/aoliverg/portalatina/releases) i assegura't que `diccionari.db`, `corpus.db`, `config.yaml` i `i18n.properties` siguin al mateix directori.
+* **Des del codi font (Python 3.10+):**
+  ```bash
+  git clone [https://github.com/aoliverg/portalatina.git](https://github.com/aoliverg/portalatina.git)
+  cd portalatina
+  pip install PyQt6 spacy pyyaml
+  python3 PortaLatina.py
+  ```
+  *(Cal descarregar `diccionari.db` i `corpus.db` des de Releases, o bé generar-los localment amb `generarCLOSED.py`, `generarBD.py` i `generarCorpus.py`).*
 
-| Component / Taula | Font Acadèmica / Projecte | Descripció i Ús a l'Aplicació | Llicència / Atribució |
-| :--- | :--- | :--- | :--- |
-| **Diccionari principal** (`diccionari_ls`) | *A Latin Dictionary*, Charlton T. Lewis & Charles Short (Oxford, 1879) — Perseus Digital Library (Tufts University) | Entrades lexicogràfiques completes amb definicions, etimologies i cites d'autors clàssics (Pestanya 3). | CC BY-SA 3.0 |
-| **Formari base** (`formes`) | UniMorph Latin (`unimorph/lat`) | Paradigmes flexionals anotats amb trets morfològics estàndard (`NOM;SG`, `IND;PRS;ACT;1;SG`, `PTCP;PASS;PST;PFV`, etc.). | CC BY-SA 3.0 |
-| **Formari tancat i derivats nominals** (`lat.closed` -> `formes`) | Generació morfològica pròpia (`generarCLOSED.py`) | Expansió sistemàtica de tots els pronoms (personals, reflexius, possessius, demostratius, relatius, interrogatius, indefinits i compostos), numerals declinables, participis declinats en tots els casos/gèneres, gerundis, gerundius i infinitius analítics. | Lliure / Projecte |
-| **Glosses lèxiques** (`glosses`) | Whitaker's Words (William Whitaker) | Equivalents lèxics concisos en anglès per lema i categoria gramatical (`N`, `V`, `ADJ`, `PREP`, etc.), utilitzats com a referència ràpida i com a base per a la traducció amb memòria cau (`glosses_llm_cache`). | Domini públic / Lliure |
-| **Variants històriques i famílies** (`variants_hist`, `families`) | Wiktionary / Kaikki.org i taules de normalització filològica | Registre de formes arcaiques, epigràfiques, tardanes o medievals, variants ortogràfiques (`u`/`v`, `i`/`j`) i agrupacions de mots derivats per al *Mode filològic / avançat*. | CC BY-SA 3.0 / 4.0 |
-| **Anàlisi d'oracions** (Pestanya 4) | LatinCy (`la_core_web_sm/md/lg/trf`), Patrick J. Burns (`latincy` / spaCy) | Models neuronals entrenats sobre els *treebanks* llatins d'Universal Dependencies (*Perseus*, *PROIEL*, *ITTB*, *LLCT*, *UDante*) per a lematització, morfologia i sintaxi de dependències. | MIT / CC BY-SA 4.0 |
+### Configuració (`config.yaml`) i Ollama
+* `interficie.idioma`: Idioma de la interfície (`ca`, `es`, `en`, `fr`, `la`), que s'actualitza automàticament en canviar-lo des del selector superior.
+* `spacy.model`: Model de LatinCy (`la_core_web_sm/md/lg/trf`) amb descàrrega automàtica (`auto_install: true`).
+* `traduccio_llm`: Configuració opcional d'**Ollama** (local o remot via `url`, `model`, `thinking`, `prompt`, `prompt_glossa`).
 
-## 3. Instal·lació mitjançant executables (Releases)
+---
 
-A l'apartat **Releases** del repositori hi ha disponibles els executables precompilats per a **Windows**, **Linux** i **macOS**, juntament amb la base de dades ja generada `diccionari.db` (allotjada a *Releases* i no al codi font per la seva mida elevada):
+## English
 
-1. Descarrega des de la secció **Releases** del repositori l'executable corresponent al teu sistema operatiu (`diccionariLlati` o `diccionariLlati.exe`).
-2. **Important:** Descarrega també des del mateix apartat **Releases** l'arxiu `diccionari.db` i desa'l **dins el mateix directori** on hagis posat l'executable. D'aquesta manera l'aplicació tindrà totes les dades llestes a l'instant i no hauràs de generar la base de dades tu mateix.
-3. Comprova que al mateix directori hi siguin també els fitxers `config.yaml` i `i18n.properties` (inclosos al paquet de la *Release*).
-4. Executa `diccionariLlati` (o `diccionariLlati.exe` a Windows).
+**Porta Latīna** is a free, open-source (GNU-GPL v.3) multilingual desktop application (`ca`, `es`, `en`, `fr`, `la`) built with **Python** and **PyQt6** for the philological, morphological, and syntactic study of Latin.
 
-Notes segons el sistema operatiu:
+### Main Features (6 Tabs)
+1. **Morphological Info:** Direct Latin lookup (agnostic to `u`/`v` and `i`/`j` spelling) or **reverse search** from Catalan, Spanish, and English. Displays principal parts with macrons, part of speech, declension/conjugation, morphemic segmentation, multilingual glosses, and a *Philological / advanced mode* for archaic/medieval variants, lexical families, and synonyms (Popma).
+2. **Canonical Inflection:** Full declension tables (nouns, adjectives, pronouns, numerals) and verb conjugation tables (finite and non-finite forms, including *sum*).
+3. **Lewis & Short (Dictionary):** Offline access to full entries from *Lewis & Short* (1879), *Lewis Elementary* (1890), and medieval *Blatt* (1997).
+4. **Usage Examples:** Fast FTS5 search over `corpus.db` retrieving real classical passages (with aligned English translations when available), supporting *full paradigm* or *exact form* search.
+5. **Sentence Analysis (LatinCy):** Automatic morphosyntactic parsing powered by **spaCy / LatinCy** (clickable lemmas, UPOS, morphology, and syntactic dependencies).
+6. **Translation (Ollama):** Optional translation and grammatical commentary via local or remote LLMs (**Ollama**), with customizable prompts in `config.yaml` and optional injection of prior LatinCy analysis.
 
-* **macOS:** Si el sistema mostra un avís de seguretat en obrir l'aplicació per primera vegada, fes clic amb el botó dret sobre `diccionariLlati` i selecciona **Obre**, o bé autoritza'l des de *Configuració del sistema > Privadesa i seguretat*.
-* **Linux:** Assegura't que el fitxer té permisos d'execució (`chmod +x diccionariLlati`).
-* **Windows:** Si Windows SmartScreen mostra un avís en tractar-se d'un executable nou, prem **Més informació** i **Executa de totes maneres**.
+Every tab supports hypertext word lookup (double-click any word) and one-click export to **Plain Text** or **LaTeX**.
 
-## 4. Instal·lació i execució des del codi font
+### Quick Install
+* **Executables (Releases):** Download the **Windows**, **macOS**, or **Linux** package from [Releases](https://github.com/aoliverg/portalatina/releases) and keep `diccionari.db`, `corpus.db`, `config.yaml`, and `i18n.properties` in the same folder.
+* **From source (Python 3.10+):**
+  ```bash
+  git clone [https://github.com/aoliverg/portalatina.git](https://github.com/aoliverg/portalatina.git)
+  cd portalatina
+  pip install PyQt6 spacy pyyaml
+  python3 PortaLatina.py
+  ```
+  *(Download `diccionari.db` and `corpus.db` from Releases, or build them locally using `generarCLOSED.py`, `generarBD.py`, and `generarCorpus.py`).*
 
-Si prefereixes executar el programa directament amb Python, es recomana **Python 3.10 o superior** i un entorn virtual (`venv`).
+### Configuration (`config.yaml`) & Ollama
+* `interficie.idioma`: UI language (`ca`, `es`, `en`, `fr`, `la`), persisted automatically when changed from the top selector.
+* `spacy.model`: LatinCy model (`la_core_web_sm/md/lg/trf`) with automatic download (`auto_install: true`).
+* `traduccio_llm`: Optional **Ollama** settings (local or remote `url`, `model`, `thinking`, `prompt`, `prompt_glossa`).
 
-### 4.1. Obtenir la base de dades (`diccionari.db`)
+---
 
-Per la seva mida, el fitxer `diccionari.db` no es distribueix dins l'arbre principal del repositori. Tens dues opcions:
+## Español
 
-* **Opció recomanada (descàrrega directa):** Descarrega el fitxer `diccionari.db` ja compilat des de l'apartat **Releases** del repositori i desa'l al mateix directori que `diccionariLlati.py`.
-* **Opció alternativa (generació local):** Pots construir la base de dades tu mateix des de zero executant `python3 generarCLOSED.py` i tot seguit `python3 generarBD.py` (vegeu la secció 8).
+**Porta Latīna** es una aplicación de escritorio libre (GNU-GPL v.3) y multilingüe (`ca`, `es`, `en`, `fr`, `la`) desarrollada en **Python** y **PyQt6** para el estudio filológico, morfológico y sintáctico del latín.
 
-### 4.2. Crear i activar l'entorn virtual
+### Funcionalidades principales (6 pestañas)
+1. **Información Morfológica:** Búsqueda directa en latín (indistinta para `u`/`v` e `i`/`j`) o **búsqueda inversa** desde catalán, español e inglés. Muestra enunciados canónicos con macrones, categoría, declinación/conjugación, segmentación morfémica, glosas multilingües y un *Modo filológico / avanzado* para variantes arcaicas, medievales, familias léxicas y sinónimos (Popma).
+2. **Flexión Canónica:** Tablas completas de declinación (sustantivos, adjetivos, pronombres, numerales) y conjugación verbal (formas personales y nominales, incluido *sum*).
+3. **Lewis & Short (Diccionario):** Consulta local de los artículos completos de *Lewis & Short* (1879), *Lewis Elementary* (1890) y *Blatt* medieval (1997).
+4. **Ejemplos de uso:** Búsqueda rápida (FTS5) sobre `corpus.db` con pasajes reales de la literatura clásica (y traducción inglesa alineada cuando está disponible), por *todo el paradigma* o por *forma exacta*.
+5. **Análisis de Oraciones (LatinCy):** Análisis morfosintáctico automático con **spaCy / LatinCy** (lema clicable, UPOS, morfología y dependencias sintácticas).
+6. **Traducción (Ollama):** Traducción y comentario gramatical opcional mediante modelos LLM locales o remotos (**Ollama**), con *prompt* configurable en `config.yaml` e inyección opcional del análisis de LatinCy.
 
-```bash
-python3 -m venv .venv
+Todas las pestañas permiten navegación hipertextual (doble clic sobre cualquier palabra) y exportación a **Texto plano** o **LaTeX**.
 
-# A macOS / Linux:
-source .venv/bin/activate
+### Instalación rápida
+* **Ejecutables (Releases):** Descarga el paquete para **Windows**, **macOS** o **Linux** desde [Releases](https://github.com/aoliverg/portalatina/releases) y mantén `diccionari.db`, `corpus.db`, `config.yaml` e `i18n.properties` en el mismo directorio.
+* **Desde el código fuente (Python 3.10+):**
+  ```bash
+  git clone [https://github.com/aoliverg/portalatina.git](https://github.com/aoliverg/portalatina.git)
+  cd portalatina
+  pip install PyQt6 spacy pyyaml
+  python3 PortaLatina.py
+  ```
+  *(Descarga `diccionari.db` y `corpus.db` desde Releases, o genéralos localmente con `generarCLOSED.py`, `generarBD.py` y `generarCorpus.py`).*
 
-# A Windows (PowerShell):
-.venv\Scripts\Activate.ps1
-```
+### Configuración (`config.yaml`) y Ollama
+* `interficie.idioma`: Idioma de la interfaz (`ca`, `es`, `en`, `fr`, `la`), que se guarda automáticamente al cambiarlo desde la barra superior.
+* `spacy.model`: Modelo de LatinCy (`la_core_web_sm/md/lg/trf`) con descarga automática (`auto_install: true`).
+* `traduccio_llm`: Configuración opcional de **Ollama** (local o remoto mediante `url`, `model`, `thinking`, `prompt`, `prompt_glossa`).
 
-### 4.3. Instal·lar els requeriments
+---
 
-#### Opció A: Instal·lació bàsica (Recomanada per a equips lleugers)
+## Français
 
-Inclou la interfície gràfica, tot el diccionari, les taules de flexió canònica, el *Lewis & Short*, l'anàlisi lèxica bàsica d'oracions (via SQLite) i la compatibilitat amb Ollama (si es té instal·lat al sistema).
+**Porta Latīna** est une application de bureau libre (GNU-GPL v.3) et multilingue (`ca`, `es`, `en`, `fr`, `la`) développée en **Python** et **PyQt6** pour l'étude philologique, morphologique et syntaxique du latin.
 
-```bash
-pip install -r requeriments-basic.txt
-```
+### Fonctionnalités principales (6 onglets)
+1. **Infos Morphologiques :** Recherche directe en latin (indifférente à `u`/`v` et `i`/`j`) ou **recherche inverse** depuis le catalan, l'espagnol et l'anglais. Affiche les temps primitifs avec macrons, la catégorie, la déclinaison/conjugaison, la segmentation morphémique, les gloses multilingues et un *Mode philologique / avancé* (variantes archaïques/médiévales, familles lexicales, synonymes de Popma).
+2. **Flexion Canonique :** Tableaux complets de déclinaison (noms, adjectifs, pronoms, numéraux) et de conjugaison verbale (formes personnelles et nominales, y compris *sum*).
+3. **Lewis & Short (Dictionnaire) :** Consultation locale des articles complets du *Lewis & Short* (1879), du *Lewis Elementary* (1890) et du *Blatt* médiéval (1997).
+4. **Exemples d'emploi :** Recherche rapide (FTS5) dans `corpus.db` avec des passages réels de la littérature classique (et traduction anglaise alignée si disponible), par *tout le paradigme* ou par *forme exacte*.
+5. **Analyse de Phrases (LatinCy) :** Analyse morphosyntaxique automatique avec **spaCy / LatinCy** (lemme cliquable, UPOS, morphologie et dépendances syntaxiques).
+6. **Traduction (Ollama) :** Traduction et commentaire grammatical optionnels via des LLM locaux ou distants (**Ollama**), avec *prompt* personnalisable dans `config.yaml` et injection optionnelle de l'analyse LatinCy.
 
-*(Conté: `PyQt6` i `PyYAML`)*
+Chaque onglet offre une navigation hypertexte (double-clic sur n'importe quel mot) et une exportation en **Texte brut** ou **LaTeX**.
 
-#### Opció B: Instal·lació completa (Amb anàlisi sintàctica neuronal LatinCy)
+### Installation rapide
+* **Exécutables (Releases) :** Téléchargez le paquet pour **Windows**, **macOS** ou **Linux** depuis [Releases](https://github.com/aoliverg/portalatina/releases) et placez `diccionari.db`, `corpus.db`, `config.yaml` et `i18n.properties` dans le même dossier.
+* **Depuis le code source (Python 3.10+) :**
+  ```bash
+  git clone [https://github.com/aoliverg/portalatina.git](https://github.com/aoliverg/portalatina.git)
+  cd portalatina
+  pip install PyQt6 spacy pyyaml
+  python3 PortaLatina.py
+  ```
+  *(Téléchargez `diccionari.db` et `corpus.db` depuis Releases, ou générez-les localement avec `generarCLOSED.py`, `generarBD.py` et `generarCorpus.py`).*
 
-Afegeix `spacy` per descarregar i executar automàticament els models neuronals **LatinCy** (`la_core_web_sm`, `md`, `lg` o `trf`) des de Hugging Face la primera vegada que s'obre el programa.
+### Configuration (`config.yaml`) et Ollama
+* `interficie.idioma` : Langue de l'interface (`ca`, `es`, `en`, `fr`, `la`), sauvegardée automatiquement lors du changement dans la barre supérieure.
+* `spacy.model` : Modèle LatinCy (`la_core_web_sm/md/lg/trf`) avec téléchargement automatique (`auto_install: true`).
+* `traduccio_llm` : Paramètres optionnels d'**Ollama** (`url` locale ou distante, `model`, `thinking`, `prompt`, `prompt_glossa`).
 
-```bash
-pip install -r requeriments-all.txt
-```
+---
 
-*(Conté: `PyQt6`, `PyYAML` i `spacy`)*
+## Latina
 
-*Nota sobre dependències:* No cal instal·lar els paquets Python `ollama` ni `huggingface_hub`. L'aplicació es comunica directament mitjançant peticions HTTP estàndard amb Ollama i Hugging Face.
+**Porta Latīna** est programma mensale liberum (GNU-GPL v.3) et multilingue (`ca`, `es`, `en`, `fr`, `la`) in **Python** et **PyQt6** confectum ad studia philologica, morphologica et syntactica linguae Latinae.
 
-### 4.4. Executar l'aplicació
+### Munera praecipua (6 tabulae)
+1. **Morphologia:** Inquisitio directa Latine (sine discrimine inter `u`/`v` et `i`/`j`) aut **inquisitio inversa** ex Catalana, Hispanica et Anglica. Ostendit enuntiationem canonicam cum macronibus, categoriam, declinationem/coniugationem, segmentationem, glossas multilingues et *Modum philologicum / provectum* (formae archaicae/mediaevales, familiae verborum et synonyma Popmae).
+2. **Flexio Canonica:** Tabulae plenae declinationis (nomina, adiectiva, pronomina, numeralia) et coniugationis (formae personales et nominales, *sum* incluso).
+3. **Lewis & Short (Lexicon):** Aditus localis ad articulos plenos lexici *Lewis & Short* (1879), *Lewis Elementary* (1890) et *Blatt* mediaevalis (1997).
+4. **Exempla Usus:** Inquisitio celeris (FTS5) in `corpus.db` cum locis classicis (et interpretatione Anglica ubi praesto est), sive per *totum paradigma* sive per *solam formam exactam*.
+5. **Analysis Sententiarum (LatinCy):** Analysis morphosyntactica automatica per **spaCy / LatinCy** (lemma electibile, UPOS, morphologia et dependentiae syntacticae).
+6. **Interpretatio (Ollama):** Interpretatio et commentarius grammaticus ad libitum per exemplaria LLM localia aut remota (**Ollama**), cum mandato in `config.yaml` mutabili et insertione facultativa analysis LatinCy.
 
-```bash
-python3 diccionariLlati.py
-```
+Omnes tabulae navigationem hypertextualem (bis premendo quodlibet verbum) et exportationem in **Textum Simplicem** aut **LaTeX** praebent.
 
-## 5. Com instal·lar i configurar Ollama (Opcional)
+### Institutio celeris
+* **Programmara executabilia (Releases):** Deduc fasciculum pro **Windows**, **macOS** vel **Linux** ex [Releases](https://github.com/aoliverg/portalatina/releases) et serva `diccionari.db`, `corpus.db`, `config.yaml` et `i18n.properties` in eodem repositorio.
+* **Ex codice fonte (Python 3.10+):**
+  ```bash
+  git clone [https://github.com/aoliverg/portalatina.git](https://github.com/aoliverg/portalatina.git)
+  cd portalatina
+  pip install PyQt6 spacy pyyaml
+  python3 PortaLatina.py
+  ```
+  *(Deduc `diccionari.db` et `corpus.db` ex Releases, aut ea localiter construe per `generarCLOSED.py`, `generarBD.py` et `generarCorpus.py`).*
 
-L'aplicació **funciona completament sense Ollama**: si no el tens instal·lat, totes les pestanyes de consulta lèxica, flexió, *Lewis & Short* i anàlisi amb *LatinCy* continuaran operant amb normalitat.
-
-Si vols activar la traducció assistida per intel·ligència artificial en local (sense enviar dades al núvol), segueix aquests passos:
-
-### Instal·lació per sistema operatiu
-
-* **macOS:**
-  * Descarrega l'instal·lador oficial des de `https://ollama.com/download/mac` o executa al Terminal:
-    ```bash
-    brew install --cask ollama
-    ```
-  * Obre l'aplicació **Ollama** des de la carpeta *Aplicacions* perquè el servei quedi actiu en segon pla.
-* **Windows:**
-  * Descarrega `OllamaSetup.exe` des de `https://ollama.com/download/windows` o executa al PowerShell:
-    ```powershell
-    winget install Ollama.Ollama
-    ```
-* **Linux:**
-  * Executa l'script oficial d'instal·lació al terminal:
-    ```bash
-    curl -fsSL https://ollama.com/install.sh | sh
-    ```
-  * Comprova que el servei estigui en marxa amb `systemctl status ollama` (o inicia'l manualment amb `ollama serve`).
-
-Un cop instal·lat i iniciat Ollama, prem el botó **Tornar a comprovar** dins la pestanya *Traducció (Ollama)* de l'aplicació.
-
-## 6. Guia de models d'IA per mides i maquinari
-
-Pots configurar el model desitjat editant el camp `model:` dins de `config.yaml`. Si `auto_pull: true` està activat, l'aplicació el descarregarà automàticament la primera vegada que facis una traducció, o bé el pots descarregar prèviament des del terminal amb `ollama pull <nom_del_model>`.
-
-| Perfil d'Equip | RAM / VRAM Mínima | Models Recomanats | Comanda d'Instal·lació | Observacions |
-| :--- | :--- | :--- | :--- | :--- |
-| **Lleuger / Portàtil bàsic** | 8 GB RAM | `gemma3:4b`, `qwen2.5:7b` | `ollama pull gemma3:4b` | Molt ràpids. Bons per a glosses lèxiques i oracions senzilles; poden cometre errors en sintaxi clàssica complexa. |
-| **Equilibrat (Recomanat)** | 16 GB RAM | `gemma3:12b`, `qwen2.5:14b`, `mistral-nemo:12b` | `ollama pull gemma3:12b` | Excel·lent compromís entre velocitat i rigor filològic. Ideal combinat amb la injecció d'anàlisi de LatinCy. |
-| **Avançat / Estació de treball** | 24 – 32 GB RAM | `gemma3:27b`, `qwen3:30b-a3b` | `ollama pull gemma3:27b` | Alta precisió en subordinació llatina (ablatius absoluts, estil indirecte, subjuntius) i traducció literària acurada. |
-| **Màxima Qualitat (Apple Silicon / GPU)** | 32 – 64+ GB RAM | `qwen3:32b`, `llama3.3:70b` | `ollama pull qwen3:32b` | Rendiment filològic de referència per a textos clàssics extensos i comentaris sintàctics detallats. |
-
-## 7. Configuració avançada (`config.yaml`)
-
-El fitxer `config.yaml` permet personalitzar el comportament dels mòduls d'IA i de PLN:
-
-* `spacy.model`: Model de LatinCy a carregar (`la_core_web_sm`, `la_core_web_md`, `la_core_web_lg` o `la_core_web_trf`).
-* `spacy.auto_install`: Si és `true`, descarrega i instal·la automàticament el model de LatinCy la primera vegada.
-* `traduccio_llm.url`: Adreça del servidor Ollama. Per defecte `"http://localhost:11434"`. Si s'indica una IP externa de la xarxa local (ex. `"http://192.168.1.50:11434"`), l'aplicació hi connectarà en mode remot.
-* `traduccio_llm.thinking`: Posa-ho a `false` per obtenir respostes ràpides i directes, o a `true` per activar el raonament intern pas per pas en models compatibles.
-* `traduccio_llm.llengua_desti`: Llengua a la qual es traduiran les glosses lèxiques a la pestanya d'Informació Morfològica (ex. `"català"`, `"castellà"`, `"anglès"`, `"francès"`).
-
-## 8. Estructura del projecte i generació de la base de dades
-
-### Fitxers necessaris per executar l'aplicació
-
-```text
-.
-├── diccionariLlati(.exe)      # Executable o script principal (diccionariLlati.py)
-├── config.yaml                # Configuració de spaCy/LatinCy i Ollama
-├── i18n.properties            # Cadenes de text de la interfície en 5 llengües
-├── diccionari.db              # Base de dades SQLite (disponible a Releases o generable localment)
-├── requeriments-basic.txt     # Dependències mínimes per a execució des de codi font
-├── requeriments-all.txt       # Dependències completes (+ spacy)
-└── README.md                  # Aquesta documentació
-```
-
-### Scripts de construcció de la base de dades (generació local opcional)
-
-Aquests scripts serveixen per reconstruir `diccionari.db` des de zero si l'usuari prefereix generar-la localment en lloc de descarregar-la des de **Releases**:
-
-1. `generarCLOSED.py`: Genera el fitxer `lat.closed` amb les declinacions completes dels pronoms, numerals, participis, gerundis, gerundius i infinitius analítics a partir del corpus base `lat`.
-2. `generarBD.py`: Compila els formaris (`lat`, `lat.closed`), les glosses, les variants històriques, les famílies lèxiques i les entrades del *Lewis & Short* dins la base de dades SQLite `diccionari.db`.
+### Configuratio (`config.yaml`) et Ollama
+* `interficie.idioma`: Lingua interfaciei (`ca`, `es`, `en`, `fr`, `la`), quae sponte in `config.yaml` servatur cum mutatur.
+* `spacy.model`: Exemplar LatinCy (`la_core_web_sm/md/lg/trf`) cum deductione automatica (`auto_install: true`).
+* `traduccio_llm`: Optiones ad libitum pro **Ollama** (`url` localis vel remota, `model`, `thinking`, `prompt`, `prompt_glossa`).
